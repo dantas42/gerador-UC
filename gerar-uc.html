@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de UC — Padrão ANEEL</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 15px; line-height: 1.6;
+  background: #f0f2f5;
+  color: #1a1d23;
+  min-height: 100vh;
+}
+
+:root {
+  --bg:        #f0f2f5;
+  --surface:   #ffffff;
+  --surface2:  #f7f8fa;
+  --border:    #e3e6ec;
+  --border2:   #d0d4de;
+  --text:      #1a1d23;
+  --muted:     #6b7280;
+  --muted2:    #9ca3af;
+
+  --indigo:      #4f46e5;
+  --indigo-lt:   #eef2ff;
+  --indigo-mid:  #c7d2fe;
+
+  --teal:        #0d9488;
+  --teal-lt:     #f0fdfa;
+  --teal-mid:    #99f6e4;
+
+  --amber:       #d97706;
+  --amber-lt:    #fffbeb;
+  --amber-mid:   #fde68a;
+
+  --red:         #dc2626;
+  --red-lt:      #fef2f2;
+  --red-mid:     #fecaca;
+
+  --slate:       #475569;
+
+  --r:    10px;
+  --r-sm:  6px;
+  --r-pill: 999px;
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  --shadow:    0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.05);
+}
+
+/* ── Topbar ────────────────────────────────────────────────────────────────── */
+.topbar {
+  background: var(--indigo);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+}
+.topbar-logo {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.topbar-logo .badge {
+  background: rgba(255,255,255,.18);
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.topbar-sub {
+  color: rgba(255,255,255,.65);
+  font-size: .84rem;
+  margin-left: 4px;
+}
+
+/* ── Layout ────────────────────────────────────────────────────────────────── */
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+}
+
+/* ── Tabs ──────────────────────────────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 5px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+.tab-btn {
+  flex: 1;
+  background: none;
+  border: none;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  padding: 8px 14px;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+  white-space: nowrap;
+}
+.tab-btn:hover { background: var(--surface2); color: var(--text); }
+.tab-btn.active {
+  background: var(--indigo);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+.tab-pane { display: none; }
+.tab-pane.active { display: block; animation: fade .2s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ── Card ──────────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 24px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.card-title {
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title .icon {
+  width: 30px; height: 30px;
+  border-radius: var(--r-sm);
+  background: var(--indigo-lt);
+  color: var(--indigo);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+}
+
+/* ── Form ──────────────────────────────────────────────────────────────────── */
+.field { margin-bottom: 18px; }
+label {
+  display: block;
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--slate);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+input[type="text"], select {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border2);
+  border-radius: var(--r-sm);
+  background: #fff;
+  color: var(--text);
+  font-size: .95rem;
+  font-family: inherit;
+  transition: border-color .15s, box-shadow .15s;
+}
+input[type="text"]:focus, select:focus {
+  outline: none;
+  border-color: var(--indigo);
+  box-shadow: 0 0 0 3px rgba(79,70,229,.12);
+}
+input[type="text"]::placeholder { color: var(--muted2); }
+input.mono {
+  font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+  letter-spacing: .08em; font-size: 1.05rem;
+}
+.hint { font-size: .78rem; color: var(--muted); margin-top: 5px; }
+
+/* Busca + dropdown */
+.search-wrap { position: relative; }
+.dropdown {
+  display: none;
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+  background: #fff;
+  border: 1.5px solid var(--border2);
+  border-radius: var(--r-sm);
+  max-height: 240px; overflow-y: auto;
+  z-index: 50;
+  box-shadow: var(--shadow);
+}
+.dropdown.open { display: block; }
+.dd-item {
+  padding: 10px 14px; cursor: pointer;
+  display: flex; align-items: baseline; gap: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: .88rem;
+  transition: background .1s;
+}
+.dd-item:last-child { border-bottom: none; }
+.dd-item:hover, .dd-item.sel { background: var(--indigo-lt); color: var(--indigo); }
+.dd-code { font-weight: 700; color: var(--amber); min-width: 28px; font-size: .8rem; }
+.dd-key  { font-weight: 600; color: var(--text); }
+.dd-desc { color: var(--muted); font-size: .8rem; }
+.dd-empty { padding: 14px; text-align: center; color: var(--muted); font-size: .88rem; }
+
+.selected-badge {
+  display: none; align-items: center; gap: 7px;
+  margin-top: 7px; font-size: .82rem; color: var(--teal);
+  font-weight: 600;
+}
+.selected-badge.show { display: flex; }
+
+/* ── Botões ────────────────────────────────────────────────────────────────── */
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+button.btn {
+  padding: 10px 22px; border-radius: var(--r-sm);
+  font-size: .9rem; font-weight: 700;
+  cursor: pointer; border: none;
+  transition: opacity .15s, box-shadow .15s, transform .1s;
+  letter-spacing: .01em;
+}
+button.btn:active { transform: scale(.98); }
+.btn-primary {
+  background: var(--indigo); color: #fff;
+  box-shadow: 0 1px 4px rgba(79,70,229,.35);
+}
+.btn-primary:hover { box-shadow: 0 4px 12px rgba(79,70,229,.4); }
+.btn-ghost {
+  background: var(--surface2); color: var(--muted);
+  border: 1.5px solid var(--border2);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--border2); background: var(--border); }
+
+/* ── Result ────────────────────────────────────────────────────────────────── */
+.result-box {
+  display: none;
+  margin-top: 20px;
+  border-radius: var(--r);
+  padding: 20px 22px;
+  animation: fade .2s ease;
+  border: 1.5px solid;
+}
+.result-box.ok  { border-color: var(--teal);  background: var(--teal-lt); }
+.result-box.err { border-color: var(--red);   background: var(--red-lt); }
+
+/* Número anatômico */
+.uc-num {
+  display: flex; gap: 4px;
+  font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+  font-size: 1.8rem; font-weight: 800; letter-spacing: .07em;
+  margin: 6px 0 12px; flex-wrap: nowrap;
+}
+.seg { padding: 5px 10px; border-radius: var(--r-sm); }
+.s-seq { background: var(--indigo-lt); color: var(--indigo); }
+.s-cod { background: var(--amber-lt);  color: var(--amber); border: 1px solid var(--amber-mid); }
+.s-dv  { background: var(--teal-lt);   color: var(--teal);  border: 1px solid var(--teal-mid); }
+
+.legend {
+  display: flex; gap: 16px; flex-wrap: wrap;
+  font-size: .78rem; color: var(--muted); margin-bottom: 16px;
+}
+.legend span { display: flex; align-items: center; gap: 5px; }
+.dot { width: 9px; height: 9px; border-radius: 2px; }
+.d-seq { background: var(--indigo); }
+.d-cod { background: var(--amber); }
+.d-dv  { background: var(--teal); }
+
+.copy-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.full-num {
+  font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+  font-size: 1.15rem; font-weight: 800; color: var(--teal);
+  letter-spacing: .08em;
+}
+.copy-btn {
+  background: #fff; border: 1.5px solid var(--border2); color: var(--muted);
+  padding: 5px 13px; border-radius: var(--r-sm); cursor: pointer;
+  font-size: .82rem; font-weight: 600; transition: all .15s;
+}
+.copy-btn:hover { border-color: var(--indigo); color: var(--indigo); }
+.copy-btn.ok-copy { border-color: var(--teal); color: var(--teal); background: var(--teal-lt); }
+
+.meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill {
+  font-size: .78rem; padding: 4px 11px; border-radius: var(--r-pill);
+  background: var(--surface2); border: 1px solid var(--border2); color: var(--muted);
+}
+.pill b { color: var(--text); }
+
+.err-title  { font-weight: 700; color: var(--red); margin-bottom: 4px; font-size: .95rem; }
+.err-detail { font-size: .88rem; color: #991b1b; }
+.ok-title   { font-weight: 700; color: var(--teal); margin-bottom: 12px; font-size: .95rem; }
+
+/* ── Aba Tarifária ─────────────────────────────────────────────────────────── */
+.check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 10px; }
+@media (max-width: 540px) { .check-grid { grid-template-columns: 1fr; } }
+
+.check-result {
+  display: none; margin-top: 14px; padding: 14px 16px;
+  border-radius: var(--r-sm); font-size: .92rem; border: 1.5px solid;
+}
+.check-result.ok   { border-color: var(--teal);  background: var(--teal-lt); color: #0f5345; }
+.check-result.err  { border-color: var(--red);   background: var(--red-lt);  color: #991b1b; }
+.check-result.warn { border-color: var(--amber);  background: var(--amber-lt); color: #92400e; }
+
+.matrix-wrap { overflow-x: auto; }
+table.matrix { width: 100%; border-collapse: collapse; font-size: .88rem; }
+table.matrix th {
+  background: var(--surface2); color: var(--slate);
+  padding: 10px 13px; text-align: left; border: 1px solid var(--border);
+  font-size: .76rem; text-transform: uppercase; letter-spacing: .05em;
+}
+table.matrix td { padding: 10px 13px; border: 1px solid var(--border); vertical-align: top; }
+table.matrix tbody tr:hover td { background: var(--indigo-lt); }
+
+.chip {
+  display: inline-block; padding: 2px 9px; border-radius: var(--r-pill);
+  font-size: .76rem; font-weight: 700; margin: 2px 2px; border: 1px solid;
+}
+.chip-azul   { background: var(--indigo-lt); color: var(--indigo); border-color: var(--indigo-mid); }
+.chip-verde  { background: var(--teal-lt);   color: var(--teal);   border-color: var(--teal-mid); }
+.chip-conv   { background: var(--amber-lt);  color: var(--amber);  border-color: var(--amber-mid); }
+.chip-branca { background: #f8fafc; color: var(--slate); border-color: var(--border2); }
+.chip-class  { background: var(--surface2);  color: var(--muted);  border-color: var(--border); }
+
+.subgrupo-titulo { font-size: .95rem; font-weight: 700; color: var(--text); }
+.grupo-badge {
+  display: inline-block; padding: 1px 7px; border-radius: var(--r-pill);
+  font-size: .7rem; font-weight: 700; margin-left: 7px; border: 1px solid;
+}
+.g-a { background: var(--indigo-lt); color: var(--indigo); border-color: var(--indigo-mid); }
+.g-b { background: var(--teal-lt);   color: var(--teal);   border-color: var(--teal-mid); }
+
+/* ── Detail técnico ────────────────────────────────────────────────────────── */
+details.tech {
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  background: var(--surface2);
+  margin-top: 16px;
+}
+details.tech summary {
+  cursor: pointer; padding: 12px 16px; font-size: .86rem;
+  color: var(--muted); user-select: none; list-style: none;
+  display: flex; align-items: center; gap: 8px; font-weight: 600;
+}
+details.tech summary::-webkit-details-marker { display: none; }
+details.tech[open] summary { border-bottom: 1px solid var(--border2); color: var(--indigo); }
+.tech-body { padding: 16px 18px; font-size: .86rem; line-height: 1.75; }
+pre {
+  background: #1e2330; color: #a5b4fc;
+  border-radius: var(--r-sm); padding: 14px 16px;
+  overflow-x: auto; font-size: .82rem; margin: 10px 0;
+  font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+}
+code {
+  font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+  font-size: .85em; background: var(--indigo-lt); color: var(--indigo);
+  padding: 1px 6px; border-radius: 4px;
+}
+ul { padding-left: 20px; color: var(--muted); margin: 8px 0; }
+ul li { margin-bottom: 5px; }
+strong { color: var(--text); }
+
+/* ── Responsive ────────────────────────────────────────────────────────────── */
+@media (max-width: 540px) {
+  .uc-num { font-size: 1.1rem; }
+  .page   { padding: 20px 14px 60px; }
+  .topbar { padding: 0 16px; }
+  .topbar-sub { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-logo">
+    ⚡ UC Brasil
+    <span class="badge">ANEEL</span>
+  </div>
+  <div class="topbar-sub">Número de Instalação · Tarifária</div>
+</div>
+
+<div class="page">
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="tab('gerar',this)">🔨 Gerar</button>
+    <button class="tab-btn"       onclick="tab('validar',this)">🔍 Validar</button>
+    <button class="tab-btn"       onclick="tab('tarifaria',this)">🧮 Tarifária</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       ABA 1 — GERAR
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-pane active" id="tab-gerar">
+    <div class="card">
+      <div class="card-title">
+        <span class="icon">🔨</span>
+        Gerar número de instalação (UC)
+      </div>
+
+      <div class="field">
+        <label>Distribuidora</label>
+        <div class="search-wrap">
+          <input type="text" id="busca"
+            placeholder="Buscar por nome ou sigla (ex: CPFL, CEMIG, LIGHT…)"
+            autocomplete="off"
+            oninput="onBusca(this.value)"
+            onfocus="abrirDrop()"
+            onblur="fecharDropDelay()">
+          <div class="dropdown" id="dropdown"></div>
+        </div>
+        <div class="selected-badge" id="badge-sel">✅ <span id="badge-txt"></span></div>
+      </div>
+
+      <div class="field">
+        <label>Sequencial — 10 dígitos (opcional)</label>
+        <input type="text" id="seq" class="mono" maxlength="10"
+          placeholder="Vazio = aleatório"
+          oninput="this.value=this.value.replace(/\D/g,'')">
+        <div class="hint">Posições 1–10. Deixe em branco para gerar aleatoriamente.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="gerar()">Gerar número</button>
+        <button class="btn btn-ghost"   onclick="limparGerar()">Limpar</button>
+      </div>
+
+      <div class="result-box" id="res-gerar"></div>
+    </div>
+
+    <details class="tech">
+      <summary>📐 Como o número é formado — algoritmo ANEEL</summary>
+      <div class="tech-body">
+        <p><strong>Estrutura dos 15 dígitos:</strong></p>
+        <div style="display:flex;gap:4px;font-family:monospace;font-size:1rem;font-weight:700;margin:10px 0;">
+          <span class="seg s-seq" style="font-size:1rem;padding:4px 8px;">S S S S S S S S S S</span>
+          <span class="seg s-cod" style="font-size:1rem;padding:4px 8px;">D D D</span>
+          <span class="seg s-dv"  style="font-size:1rem;padding:4px 8px;">V V</span>
+        </div>
+        <div class="legend">
+          <span><span class="dot d-seq"></span>Posições 1–10: Sequencial (livre)</span>
+          <span><span class="dot d-cod"></span>Posições 11–13: Código da distribuidora</span>
+          <span><span class="dot d-dv"></span>Posições 14–15: Dígitos verificadores (MOD 11)</span>
+        </div>
+        <p><strong>Algoritmo dos dígitos verificadores:</strong></p>
+        <pre>const pesos = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 10, 9, 8];
+
+// Calcula 1 dígito sobre uma string de 13 caracteres
+function dvMod11(s13) {
+  let soma = 0;
+  for (let i = 0; i < 13; i++) soma += parseInt(s13[i]) * pesos[i];
+  const r = soma % 11;
+  return (r === 0 || r === 1) ? 0 : 11 - r;
+}
+
+// Dois passes: n2 sobre a base, n1 sobre base[1..12]+n2
+function calcularDV(base13) {
+  const n2 = dvMod11(base13);
+  const n1 = dvMod11(base13.slice(1) + n2);
+  return String(n2) + String(n1);
+}
+
+// Número final = sequencial(10) + código(3) + DV(2) = 15 dígitos</pre>
+      </div>
+    </details>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       ABA 2 — VALIDAR
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-pane" id="tab-validar">
+    <div class="card">
+      <div class="card-title">
+        <span class="icon">🔍</span>
+        Validar número de instalação
+      </div>
+
+      <div class="field">
+        <label>Número de instalação (15 dígitos)</label>
+        <input type="text" id="num-validar" class="mono" maxlength="15"
+          placeholder="000057553500400"
+          oninput="this.value=this.value.replace(/\D/g,'')"
+          onkeydown="if(event.key==='Enter') validarUC()">
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="validarUC()">Validar</button>
+        <button class="btn btn-ghost"   onclick="limparValidar()">Limpar</button>
+      </div>
+
+      <div class="result-box" id="res-validar"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       ABA 3 — TARIFÁRIA
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-pane" id="tab-tarifaria">
+
+    <div class="card">
+      <div class="card-title">
+        <span class="icon">🔎</span>
+        Verificar combinação tarifária
+      </div>
+
+      <div class="check-grid">
+        <div class="field" style="margin:0;">
+          <label>Subgrupo Tarifário</label>
+          <select id="ck-subgrupo" onchange="checarCombo()">
+            <option value="">— selecione —</option>
+            <option>A1</option><option>A2</option><option>A3</option><option>A3A</option>
+            <option>A4</option><option>AS</option>
+            <option>B1</option><option>B2</option><option>B3</option><option>B4</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Modalidade Tarifária</label>
+          <select id="ck-modalidade" onchange="checarCombo()">
+            <option value="">— selecione —</option>
+            <option value="74">Azul</option>
+            <option value="73">Verde</option>
+            <option value="84">Convencional</option>
+            <option value="77">Branca</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Classe Tarifária</label>
+          <select id="ck-classe" onchange="checarCombo()">
+            <option value="">— selecione —</option>
+            <option value="1">Comercial</option>
+            <option value="2">Industrial</option>
+            <option value="3">Serviço Público</option>
+            <option value="4">Residencial</option>
+            <option value="9">Zona Rural</option>
+            <option value="10">Comercializador / Gerador</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="check-result" id="ck-result"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="icon">📋</span>
+        Combinações válidas por subgrupo
+      </div>
+      <div class="matrix-wrap">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th>Subgrupo</th>
+              <th>Modalidades válidas</th>
+              <th>Classes válidas</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="tech">
+      <summary>📄 Referência normativa</summary>
+      <div class="tech-body">
+        <p><strong>Resolução Normativa ANEEL nº 1.000/2021</strong> — Condições Gerais de Fornecimento de Energia Elétrica.</p>
+        <ul>
+          <li><strong>Grupo A</strong> (alta/média tensão — A1, A2, A3, A3a, A4, AS): modalidades Azul e/ou Verde; classes Comercial, Industrial e Comercializador/Gerador.</li>
+          <li><strong>A1, A2, A3:</strong> apenas modalidade <strong>Azul</strong> (demanda contratada em ponta e fora ponta separadamente).</li>
+          <li><strong>A3a, A4, AS:</strong> modalidade <strong>Azul</strong> ou <strong>Verde</strong> (Verde possui demanda única).</li>
+          <li><strong>Grupo B</strong> (baixa tensão — B1 a B4): modalidades Convencional e Branca, exceto B4 que só admite Convencional.</li>
+          <li><strong>B1:</strong> classe Residencial. <strong>B2:</strong> Zona Rural. <strong>B3:</strong> Comercial, Industrial, Serviço Público. <strong>B4:</strong> Serviço Público (iluminação pública).</li>
+        </ul>
+        <p>Os subgrupos e modalidades são <strong>definições nacionais</strong> válidas para todas as distribuidoras do país.</p>
+      </div>
+    </details>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+"use strict";
+
+// ── Distribuidoras cadastradas na ANEEL ───────────────────────────────────────
+const DIST = [
+  {c:1,  k:"RGE_SUL",           n:"RGE (RGE SUL)"},
+  {c:2,  k:"AMAZONAS_ENERGIA",  n:"Amazonas Energia"},
+  {c:3,  k:"ENEL_RJ",           n:"ENEL RJ"},
+  {c:4,  k:"EDP_SP",            n:"EDP SP"},
+  {c:5,  k:"RORAIMA_ENERGIA",   n:"Roraima Energia"},
+  {c:6,  k:"ESS",               n:"ESS"},
+  {c:7,  k:"CEA",               n:"CEA"},
+  {c:8,  k:"EQUATORIAL_AL",     n:"Equatorial AL (CEAL)"},
+  {c:9,  k:"NEOENERGIA_BRASILIA",n:"Neoenergia Brasília (CEB-DIS)"},
+  {c:10, k:"CEEE_D",            n:"CEEE-D"},
+  {c:11, k:"CELESC_DIS",        n:"CELESC-DIS"},
+  {c:12, k:"ENEL_GO",           n:"ENEL GO (CELG-D)"},
+  {c:13, k:"EQUATORIAL_PA",     n:"Equatorial PA (CELPA)"},
+  {c:14, k:"CELPE",             n:"CELPE"},
+  {c:15, k:"ETO",               n:"ETO"},
+  {c:16, k:"EQUATORIAL_MA",     n:"Equatorial MA (CEMAR)"},
+  {c:17, k:"EMT",               n:"EMT"},
+  {c:18, k:"CEMIG_D",           n:"CEMIG-D"},
+  {c:19, k:"EQUATORIAL_PI",     n:"Equatorial PI (CEPISA)"},
+  {c:20, k:"ERO",               n:"ERO (CERON)"},
+  {c:23, k:"CHESP",             n:"CHESP"},
+  {c:24, k:"CPFL_SANTA_CRUZ",   n:"CPFL Santa Cruz"},
+  {c:27, k:"COCEL",             n:"COCEL"},
+  {c:28, k:"COELBA",            n:"COELBA"},
+  {c:29, k:"ENEL_CE",           n:"ENEL CE"},
+  {c:30, k:"COOPERALIANCA",     n:"COOPERALIANÇA"},
+  {c:31, k:"COPEL_DIS",         n:"COPEL-DIS"},
+  {c:32, k:"COSERN",            n:"COSERN"},
+  {c:35, k:"CPFL_PAULISTA",     n:"CPFL Paulista"},
+  {c:36, k:"CPFL_PIRATININGA",  n:"CPFL Piratininga"},
+  {c:38, k:"DEMEI",             n:"DEMEI"},
+  {c:39, k:"DMED",              n:"DMED"},
+  {c:43, k:"EFLJC",             n:"EFLJC"},
+  {c:44, k:"EFLUL",             n:"EFLUL"},
+  {c:45, k:"ELEKTRO",           n:"ELEKTRO"},
+  {c:46, k:"EAC",               n:"EAC (ELETROACRE)"},
+  {c:47, k:"ELETROCAR",         n:"ELETROCAR"},
+  {c:48, k:"ENEL_SP",           n:"ENEL SP"},
+  {c:49, k:"ELFSM",             n:"ELFSM"},
+  {c:50, k:"EMR",               n:"EMR"},
+  {c:51, k:"EMS",               n:"EMS"},
+  {c:53, k:"EPB",               n:"EPB"},
+  {c:54, k:"EDP_ES",            n:"EDP ES"},
+  {c:55, k:"ESE",               n:"ESE"},
+  {c:56, k:"FORCEL",            n:"FORCEL"},
+  {c:57, k:"HIDROPAN",          n:"HIDROPAN"},
+  {c:58, k:"DCELT",             n:"DCELT"},
+  {c:59, k:"LIGHT",             n:"LIGHT"},
+  {c:60, k:"MUXENERGIA",        n:"MUXENERGIA"},
+  {c:62, k:"SULGIPE",           n:"SULGIPE"},
+  {c:63, k:"UHENPAL",           n:"UHENPAL"},
+  {c:64, k:"CEREJ",             n:"CEREJ"},
+  {c:65, k:"CERAL",             n:"CERAL"},
+  {c:66, k:"COORSEL",           n:"COORSEL"},
+  {c:67, k:"CERBRANORTE",       n:"CERBRANORTE"},
+  {c:68, k:"CERACA",            n:"CERAÇÁ"},
+  {c:69, k:"CERPALO",           n:"CERPALO"},
+  {c:70, k:"CERGRAL",           n:"CERGRAL"},
+  {c:72, k:"CERSUL",            n:"CERSUL"},
+  {c:73, k:"COOPERA",           n:"COOPERA"},
+  {c:74, k:"COOPERMILA",        n:"COOPERMILA"},
+  {c:75, k:"CERGAL",            n:"CERGAL"},
+  {c:76, k:"CERTAJA",           n:"CERTAJA"},
+  {c:77, k:"CERAL_DIS",         n:"CERAL DIS"},
+  {c:78, k:"CERRP",             n:"CERRP"},
+  {c:79, k:"CERNHE",            n:"CERNHE"},
+  {c:80, k:"CERES",             n:"CERES"},
+  {c:81, k:"CERCOS",            n:"CERCOS"},
+  {c:82, k:"CETRIL",            n:"CETRIL"},
+  {c:83, k:"CERPRO",            n:"CERPRO"},
+  {c:84, k:"CERMC",             n:"CERMC"},
+  {c:85, k:"CERIS",             n:"CERIS"},
+  {c:86, k:"CERIPA",            n:"CERIPA"},
+  {c:87, k:"CERIM",             n:"CERIM"},
+  {c:88, k:"CEDRI",             n:"CEDRI"},
+  {c:89, k:"CEDRAP",            n:"CEDRAP"},
+  {c:90, k:"CEPRAG",            n:"CEPRAG"},
+  {c:91, k:"CERGAPA",           n:"CERGAPA"},
+  {c:92, k:"CERILUZ",           n:"CERILUZ"},
+  {c:93, k:"CERMISSOES",        n:"CERMISSÕES"},
+  {c:94, k:"CERMOFUL",          n:"CERMOFUL"},
+  {c:95, k:"CERTEL",            n:"CERTEL"},
+  {c:96, k:"CERTREL",           n:"CERTREL"},
+  {c:97, k:"COOPERCOCAL",       n:"COOPERCOCAL"},
+  {c:98, k:"COOPERLUZ",         n:"COOPERLUZ"},
+  {c:99, k:"COPREL",            n:"COPREL"},
+  {c:100,k:"CRELUZ_D",          n:"CRELUZ-D"},
+  {c:101,k:"CRERAL",            n:"CRERAL"},
+  {c:102,k:"CEJAMA",            n:"CEJAMA"},
+  {c:103,k:"CASTRO_DIS",        n:"CASTRO-DIS"},
+  {c:104,k:"CEGERO",            n:"CEGERO"},
+  {c:105,k:"CELETRO",           n:"CELETRO"},
+  {c:106,k:"CEMIRIM",           n:"CEMIRIM"},
+  {c:107,k:"CERAL_ARARUAMA",    n:"CERAL ARARUAMA"},
+  {c:108,k:"CERCI",             n:"CERCI"},
+  {c:109,k:"CERFOX",            n:"CERFOX"},
+  {c:110,k:"CERSAD",            n:"CERSAD"},
+  {c:111,k:"CERTHIL",           n:"CERTHIL"},
+  {c:112,k:"CERVAM",            n:"CERVAM"},
+  {c:113,k:"CODESAM",           n:"CODESAM"},
+  {c:114,k:"COOPERNORTE",       n:"COOPERNORTE"},
+  {c:115,k:"COOPERSUL",         n:"COOPERSUL"},
+  {c:116,k:"COOPERZEM",         n:"COOPERZEM"},
+];
+
+// ── Algoritmo (padrão ANEEL — PRODIST Módulo 7) ───────────────────────────────
+const PESOS = [10,9,8,7,6,5,4,3,2,1,10,9,8];
+function dvMod11(s13) {
+  let soma = 0;
+  for (let i = 0; i < 13; i++) soma += parseInt(s13[i],10) * PESOS[i];
+  const r = soma % 11;
+  return (r === 0 || r === 1) ? 0 : 11 - r;
+}
+function calcDV(b13) {
+  const n2 = dvMod11(b13);
+  const n1 = dvMod11(b13.slice(1) + n2);
+  return String(n2) + String(n1);
+}
+function gerarNum(cod, seq) {
+  seq = (seq || String(Math.floor(Math.random()*1e10))).padStart(10,"0");
+  const c = String(cod).padStart(3,"0");
+  const b = seq + c;
+  return b + calcDV(b);
+}
+function validarNum(n) {
+  if (!n || n.length !== 15 || !/^\d{15}$/.test(n))
+    return { ok:false, msg: !n ? "Informe o número" :
+      n.length !== 15 ? `Deve ter 15 dígitos (recebido: ${n.length})` : "Apenas dígitos numéricos" };
+  const dvI = n.slice(13), dvC = calcDV(n.slice(0,13));
+  if (dvI !== dvC) return { ok:false, msg:`Dígitos verificadores inválidos — informado: ${dvI}, calculado: ${dvC}` };
+  const cod = parseInt(n.slice(10,13), 10);
+  return { ok:true, dist: DIST.find(d => d.c === cod) || null, cod };
+}
+
+// ── Matrix tarifária (RN ANEEL nº 1.000/2021) ─────────────────────────────────
+const MOD_LABEL   = { 74:"Azul", 73:"Verde", 84:"Convencional", 77:"Branca" };
+const CLASS_LABEL = { 1:"Comercial", 2:"Industrial", 3:"Serviço Público", 4:"Residencial", 9:"Zona Rural", 10:"Comerc./Gerador" };
+const A_CLASSES   = [1, 2, 10];
+const MATRIX = {
+  "A1": {mod:[74],    cls:A_CLASSES},
+  "A2": {mod:[74],    cls:A_CLASSES},
+  "A3": {mod:[74],    cls:A_CLASSES},
+  "A3A":{mod:[74,73], cls:A_CLASSES},
+  "A4": {mod:[74,73], cls:A_CLASSES},
+  "AS": {mod:[74,73], cls:A_CLASSES},
+  "B1": {mod:[84,77], cls:[4]},
+  "B2": {mod:[84,77], cls:[9]},
+  "B3": {mod:[84,77], cls:[1,2,3]},
+  "B4": {mod:[84],    cls:[3]},
+};
+
+function validarCombo(sub, modCod, clsCod) {
+  if (!sub) return {status:"warn", msg:"Selecione o Subgrupo Tarifário para verificar."};
+  const regra = MATRIX[sub.toUpperCase()];
+  if (!regra) return {status:"warn", msg:`Subgrupo "${sub}" não reconhecido.`};
+  const erros = [];
+  if (modCod !== null && !regra.mod.includes(modCod))
+    erros.push(`<strong>Modalidade inválida</strong> para ${sub}: ${MOD_LABEL[modCod]}. Permitidas: ${regra.mod.map(m=>MOD_LABEL[m]).join(", ")}.`);
+  if (clsCod !== null && !regra.cls.includes(clsCod))
+    erros.push(`<strong>Classe inválida</strong> para ${sub}: ${CLASS_LABEL[clsCod]}. Permitidas: ${regra.cls.map(c=>CLASS_LABEL[c]).join(", ")}.`);
+  if (erros.length) return {status:"err", msg:erros.join("<br>")};
+  const modInfo = modCod !== null ? ` / Modalidade: <strong>${MOD_LABEL[modCod]}</strong>` : " (modalidade não informada)";
+  const clsInfo = clsCod !== null ? ` / Classe: <strong>${CLASS_LABEL[clsCod]}</strong>` : " (classe não informada)";
+  return {status:"ok", msg:`✅ Combinação válida — Subgrupo: <strong>${sub}</strong>${modInfo}${clsInfo}`};
+}
+
+// ── Busca distribuidora ───────────────────────────────────────────────────────
+let sel = null, blurTimer = null;
+function norm(s) { return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+function renderDrop(filtro) {
+  const drop = document.getElementById("dropdown");
+  const f = norm(filtro);
+  const matches = f ? DIST.filter(d => norm(d.k+" "+d.n+" "+d.c).includes(f)) : DIST;
+  if (!matches.length) { drop.innerHTML='<div class="dd-empty">Nenhuma distribuidora encontrada.</div>'; return; }
+  drop.innerHTML = matches.map(d =>
+    `<div class="dd-item${sel&&sel.c===d.c?" sel":""}" onmousedown="escolher(${d.c})">
+      <span class="dd-code">${d.c}</span>
+      <span class="dd-key">${d.k.replace(/_/g," ")}</span>
+      <span class="dd-desc">${d.n}</span>
+    </div>`).join("");
+}
+function abrirDrop() {
+  clearTimeout(blurTimer);
+  renderDrop(document.getElementById("busca").value);
+  document.getElementById("dropdown").classList.add("open");
+}
+function fecharDropDelay() { blurTimer = setTimeout(()=>document.getElementById("dropdown").classList.remove("open"),180); }
+function onBusca(v) {
+  sel = null;
+  document.getElementById("badge-sel").classList.remove("show");
+  renderDrop(v);
+  document.getElementById("dropdown").classList.add("open");
+}
+function escolher(cod) {
+  sel = DIST.find(d => d.c === cod);
+  if (!sel) return;
+  document.getElementById("busca").value = sel.k.replace(/_/g," ") + " — " + sel.n;
+  document.getElementById("badge-txt").textContent = sel.k + " — " + sel.n + " (código " + sel.c + ")";
+  document.getElementById("badge-sel").classList.add("show");
+  document.getElementById("dropdown").classList.remove("open");
+}
+
+// ── Gerador ───────────────────────────────────────────────────────────────────
+function gerar() {
+  const box = document.getElementById("res-gerar");
+  if (!sel) { showErr(box,"Selecione uma distribuidora primeiro."); return; }
+  const rawSeq = document.getElementById("seq").value.trim();
+  if (rawSeq && rawSeq.length > 10) { showErr(box,"Sequencial deve ter no máximo 10 dígitos."); return; }
+  const num = gerarNum(sel.c, rawSeq || null);
+  const seq=num.slice(0,10), cod=num.slice(10,13), dv=num.slice(13);
+  box.style.display="block"; box.className="result-box ok";
+  box.innerHTML=`
+    <div class="uc-num">
+      <span class="seg s-seq" title="Sequencial">${seq}</span>
+      <span class="seg s-cod" title="Cód. distribuidora">${cod}</span>
+      <span class="seg s-dv"  title="DV">${dv}</span>
+    </div>
+    <div class="legend">
+      <span><span class="dot d-seq"></span>Sequencial (1–10)</span>
+      <span><span class="dot d-cod"></span>Cód. distribuidora (11–13)</span>
+      <span><span class="dot d-dv"></span>DV (14–15)</span>
+    </div>
+    <div class="copy-row">
+      <span class="full-num">${num}</span>
+      <button class="copy-btn" id="cbtn" onclick="copiar('${num}','cbtn')">📋 Copiar</button>
+    </div>
+    <div class="meta">
+      <span class="pill"><b>Distribuidora:</b> ${sel.k.replace(/_/g," ")} — ${sel.n}</span>
+      <span class="pill"><b>Código:</b> ${sel.c}</span>
+    </div>`;
+}
+function limparGerar() {
+  sel=null;
+  document.getElementById("busca").value="";
+  document.getElementById("seq").value="";
+  document.getElementById("badge-sel").classList.remove("show");
+  document.getElementById("res-gerar").style.display="none";
+  renderDrop("");
+}
+
+// ── Validador ─────────────────────────────────────────────────────────────────
+function validarUC() {
+  const num = document.getElementById("num-validar").value.trim();
+  const box = document.getElementById("res-validar");
+  const r = validarNum(num);
+  box.style.display="block";
+  if (r.ok) {
+    const seq=num.slice(0,10), cod=num.slice(10,13), dv=num.slice(13);
+    box.className="result-box ok";
+    box.innerHTML=`
+      <div class="uc-num">
+        <span class="seg s-seq">${seq}</span>
+        <span class="seg s-cod">${cod}</span>
+        <span class="seg s-dv">${dv}</span>
+      </div>
+      <div class="legend">
+        <span><span class="dot d-seq"></span>Sequencial</span>
+        <span><span class="dot d-cod"></span>Cód. distribuidora</span>
+        <span><span class="dot d-dv"></span>DV</span>
+      </div>
+      <div class="ok-title">✅ Número válido</div>
+      <div class="meta">
+        ${r.dist
+          ?`<span class="pill"><b>Distribuidora:</b> ${r.dist.k.replace(/_/g," ")} — ${r.dist.n} (código ${r.dist.c})</span>`
+          :`<span class="pill"><b>Código distribuidora:</b> ${r.cod} (não mapeado)</span>`}
+      </div>`;
+  } else {
+    box.className="result-box err";
+    box.innerHTML=`<div class="err-title">❌ Número inválido</div><div class="err-detail">${r.msg}</div>`;
+  }
+}
+function limparValidar() {
+  document.getElementById("num-validar").value="";
+  document.getElementById("res-validar").style.display="none";
+}
+
+// ── Checker tarifário ─────────────────────────────────────────────────────────
+function checarCombo() {
+  const sub    = document.getElementById("ck-subgrupo").value;
+  const modVal = document.getElementById("ck-modalidade").value;
+  const clsVal = document.getElementById("ck-classe").value;
+  if (!sub && !modVal && !clsVal) { document.getElementById("ck-result").style.display="none"; return; }
+  const r = validarCombo(sub, modVal?parseInt(modVal,10):null, clsVal?parseInt(clsVal,10):null);
+  const box = document.getElementById("ck-result");
+  box.style.display="block"; box.className="check-result "+r.status; box.innerHTML=r.msg;
+}
+
+// ── Matrix ────────────────────────────────────────────────────────────────────
+const MOD_CHIP = {
+  74:'<span class="chip chip-azul">Azul</span>',
+  73:'<span class="chip chip-verde">Verde</span>',
+  84:'<span class="chip chip-conv">Convencional</span>',
+  77:'<span class="chip chip-branca">Branca</span>',
+};
+(function() {
+  document.getElementById("matrix-body").innerHTML =
+    Object.entries(MATRIX).map(([sub,r])=>{
+      const isA = sub.startsWith("A");
+      const gb = isA
+        ? '<span class="grupo-badge g-a">Grupo A</span>'
+        : '<span class="grupo-badge g-b">Grupo B</span>';
+      return `<tr>
+        <td><span class="subgrupo-titulo">${sub}</span>${gb}</td>
+        <td>${r.mod.map(m=>MOD_CHIP[m]).join(" ")}</td>
+        <td>${r.cls.map(c=>`<span class="chip chip-class">${CLASS_LABEL[c]}</span>`).join(" ")}</td>
+      </tr>`;
+    }).join("");
+})();
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function showErr(box, msg) {
+  box.style.display="block"; box.className="result-box err";
+  box.innerHTML=`<div class="err-title">❌ ${msg}</div>`;
+}
+function copiar(txt, btnId) {
+  navigator.clipboard.writeText(txt).then(()=>{
+    const b=document.getElementById(btnId);
+    b.textContent="✅ Copiado!"; b.classList.add("ok-copy");
+    setTimeout(()=>{ b.textContent="📋 Copiar"; b.classList.remove("ok-copy"); },2000);
+  }).catch(()=>prompt("Copie o número:",txt));
+}
+function tab(id, btn) {
+  document.querySelectorAll(".tab-pane").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("tab-"+id).classList.add("active");
+  btn.classList.add("active");
+}
+</script>
+</body>
+</html>
